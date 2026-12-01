@@ -81,13 +81,8 @@ install.packages(c("tidyverse", "readxl", "janitor", "lubridate", "broom", "pROC
    ```
 3. Run `rdc_analysis.R` in a fresh R session. Clear error messages list any expected column that is missing from an extract.
 
-## Assumptions to check against your extracts
+## Assumptions
 
-- Column names are matched after `janitor::clean_names()`; the script stops with a list of any that are missing.
-- GSTT final diagnosis (`primary_dx_2`) is assumed to use the same 1–7 scheme as the other sites.
-- NM and KG dates are read as month/day/year text; GSTT as year-month-day.
-- NM manual corrections (rows 309, 1085, 1163) refer to row positions in the original file.
-- Single-letter Chelwest ethnicity codes are treated as unknown until the data dictionary is confirmed.
 - Plots use anonymised site labels (Site 1–4).
 
 ## Limitations

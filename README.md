@@ -1,100 +1,66 @@
 # RDC Multi-Site Retrospective Analysis
 
-R code for a retrospective analysis of patients referred to **Rapid Diagnostic Centres (RDCs)** with non-site-specific (vague) cancer symptoms across four sites. The analysis describes and compares the sites, derives symptom phenotypes, models which factors are associated with a cancer diagnosis, and estimates risk by subgroup.
+R code for a retrospective analysis of patients referred to **Rapid Diagnostic Centres (RDCs)** with non-site-specific (vague) cancer symptoms at four sites. It derives symptom phenotypes, compares sites, models factors associated with a cancer diagnosis, and estimates predicted cancer risk by subgroup.
 
-> **No data are included.** The source data are patient-level NHS data held under governance agreements. Only code is shared. Never commit extracts or the `output/` folder.
+> **No data are included.** The source data are patient-level NHS data held under governance agreements. Only code is shared. Do not commit extracts or outputs (see `.gitignore`).
 
-## Repository
+## Script
 
-```
-.
-├── rdc_analysis.R   # the full analysis, run top to bottom
-├── README.md
-└── .gitignore
-```
-
-## What the script does
+`rdc_analysis.R`: run top to bottom in one R session.
 
 | Section | Content |
 |---------|---------|
-| 0 | Setup, file paths, code dictionaries, helper functions |
-| 1 | Loads the four site extracts and harmonises them into one patient-level cohort |
-| 2 | Harmonises symptoms, comorbidities and RDC investigations into a common code scheme |
-| 3 | Descriptive analysis: Table 1 by site, cancer vs non-cancer tests, symptom/test prevalence with PRR and OR, pathway timelines |
-| 4 | Symptom **phenotype** definitions and phenotype × demographic / investigation tables |
-| 5 | Logistic regression (Models A–H) and site-effect attenuation plot |
-| 6 | Risk prediction: ROC/AUC, calibration, observed vs predicted risk heatmaps |
+| 0 | Code dictionaries: recorded letter codes mapped to symptom, comorbidity and test labels |
+| 1 | Loads the four site extracts; keeps patients accepted to the RDC |
+| 2 | Cleans each site's table: ethnicity, symptoms, comorbidities and RDC tests |
+| 3 | Combines the sites into one patient-level table |
+| 4 | Descriptives by site (age, sex, ethnicity, symptom count, comorbidities, RDC tests), cancer vs non-cancer comparisons, pathway timelines, symptom prevalence (PRR / OR) |
+| 5 | **Symptom phenotype definitions** and how common each phenotype is by subgroup |
+| 6 | Logistic regression, Models A-H; site-effect plot |
+| 7 | Risk prediction: AUC and predicted-risk heatmap |
 
-Tables (CSV) and figures (PNG) are written to `output/`.
+## Definitions
 
-## Key definitions
-
-**Cohort.** Patients accepted to the RDC after triage. Final diagnosis status is harmonised to a common 1–7 scheme; patients who self-discharged (6) or whose investigations were ongoing (7) are excluded from outcome analyses.
-
-**Outcomes.**
-- *Cancer* (status 1) vs *non-cancer* (statuses 2–5).
-- *Meaningful diagnosis* (cancer, or non-cancer referred to specialist care; statuses 1–2) vs *discharged to GP* (statuses 3–5).
-
-**Symptom phenotypes** (binary; NA if no symptoms recorded):
+**Symptom phenotypes** (a patient can have more than one):
 
 | Phenotype | Definition |
 |-----------|-----------|
-| Constitutional | ≥2 of: unexplained weight loss, fatigue, malaise, loss of appetite |
+| Constitutional | At least two of: unexplained weight loss, fatigue, malaise, loss of appetite |
 | Laboratory | Anaemia **or** abnormal laboratory finding |
 | Imaging | Abnormal radiology suggesting cancer |
 | Pain | Progressive pain |
 | Abdominal | Vague abdominal pain **or** bloating **or** nausea/vomiting |
 
-**Regression models** (outcome: cancer vs non-cancer; reference: female, age <60, 1–2 symptoms, Kingston):
+**Outcomes**
+- *Cancer vs non-cancer*: final diagnosis status 1 vs 2-5. Self-discharged (6) and ongoing investigations (7) are excluded.
+- *Meaningful diagnosis vs discharged to GP*: status 1-2 (cancer, or non-cancer referred to specialist care) vs 3-5.
+
+**Models** (reference: female, age <60, 1-2 symptoms, Kingston)
 
 | Model | Covariates |
 |-------|-----------|
 | A | Site |
-| B | + age, sex |
-| C | + symptom count (1–2, 3–4, 5–6, 7+) |
-| D | + constitutional, pain, abdominal phenotypes |
-| E | + laboratory, imaging phenotypes |
-| F | Individual symptoms + age, sex, symptom count (no site) |
-| G | Phenotypes + age, sex, symptom count (no site) |
-| H | As G, outcome = meaningful diagnosis |
+| B | A + age group, sex |
+| C | B + symptom count |
+| D | C + constitutional, pain, abdominal phenotypes |
+| E | D + laboratory, imaging phenotypes |
+| F | Age, sex, symptom count, individual symptoms (no site) |
+| G | Age, sex, symptom count, five phenotypes (no site); used for risk prediction |
+| H | As G, outcome = meaningful diagnosis vs discharged to GP |
 
-Models A–E are fitted on the same complete-case sample so changes in the site odds ratios reflect the added covariates, not a changing sample.
-
-**Prediction.** A clinical model (age, sex, five phenotypes) gives predicted risk. AUC and calibration are *apparent* (in-sample) performance only.
+Plots use anonymised site labels (Site 1-4); Site 4 (Kingston) is the reference.
 
 ## Requirements
 
-R ≥ 4.1 and:
-
-```r
-install.packages(c("tidyverse", "readxl", "janitor", "lubridate", "broom", "pROC"))
-```
-
-`tidyr` ≥ 1.3.0 is required (`separate_longer_delim`).
+R >= 4.1 and the packages `tidyverse`, `readxl`, `janitor`, `broom`, `pROC`.
 
 ## Running
 
-1. Obtain the extracts through the appropriate governance route.
-2. Set the data folder and check the file names in `FILES` (section 0):
-   ```r
-   Sys.setenv(RDC_DATA_DIR = "path/to/your/data")
-   ```
-3. Run `rdc_analysis.R` in a fresh R session. Clear error messages list any expected column that is missing from an extract.
-
-## Assumptions
-
-- Plots use anonymised site labels (Site 1–4).
+Set `DATA_DIR` near the top of `rdc_analysis.R` to the folder holding the extracts, check the file names in the `FILES` list in section 1, and run the script top to bottom.
 
 ## Limitations
 
-- Retrospective data: associations are not causal and site differences may reflect referral and recording practice as well as case-mix.
-- Missing data are handled by complete-case analysis; missingness by site is written to `output/missingness_pct_by_site.csv`.
-- Prediction performance is not externally or cross-validated.
-
-## Data & privacy
-
-- Do not commit data, `output/`, or tables containing small cell counts (see `.gitignore`).
-- Heatmap cells with fewer than 10 patients are suppressed; check other outputs before sharing.
+Retrospective data; associations are not causal. Predicted risk and AUC are apparent (in-sample) performance only, with no external validation.
 
 ## Contact
 
